@@ -215,9 +215,12 @@ class _DogFaceControllerState extends State<DogFaceController> {
       request.fields['deviceId'] = kDeviceId;
 
       // Fire the upload; a 2xx (the backend returns 202) means accepted.
-      await _httpClient.send(request);
-    } catch (_) {
+      final streamed = await _httpClient.send(request);
+      debugPrint('[DOGNET] upload -> ${streamed.statusCode} to $kImageEndpoint');
+    } catch (e, st) {
       // Any failure (camera, network) is non-fatal — wait for the next tick.
+      debugPrint('[DOGNET] upload FAILED: $e');
+      debugPrint('[DOGNET] $st');
     } finally {
       _isProcessing = false;
     }
@@ -237,6 +240,7 @@ class _DogFaceControllerState extends State<DogFaceController> {
         queryParameters: {'deviceId': kDeviceId},
       );
       final response = await _httpClient.get(uri);
+      debugPrint('[DOGNET] poll -> ${response.statusCode} ${response.body}');
       if (response.statusCode < 200 || response.statusCode >= 300) {
         return;
       }
@@ -264,8 +268,9 @@ class _DogFaceControllerState extends State<DogFaceController> {
       _lastMoodKey = moodKey;
 
       _updateDogBehavior(mood);
-    } catch (_) {
+    } catch (e) {
       // Network/decode failures are non-fatal — try again next tick.
+      debugPrint('[DOGNET] poll FAILED: $e');
     } finally {
       _isPolling = false;
     }
